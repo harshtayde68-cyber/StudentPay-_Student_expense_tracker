@@ -1,148 +1,414 @@
+
+const $ = id => document.getElementById(id);
 const CURRENCY = "₹";
-const KEY = "studentExpenses";
-const $ = (id) => document.getElementById(id);
 
-// Saved data: one monthly budget and a list of expenses
-let data = { budget: 0, expenses: [] };
-try {
-  data = JSON.parse(localStorage.getItem(KEY)) || data;
-} catch (e) {
-  console.warn("Could not load saved data", e);
-}
+const money = n => CURRENCY + Number(n).toLocaleString("en-IN", {
+  maximumFractionDigits: 2
+});
 
-function save() {
+const todayString = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+};
+
+const total = items => items.reduce((s,e) => s + Number(e.amount), 0);
+
+const getUsers = () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify(data));
-  } catch (e) {
-    console.warn("Could not save data", e);
+    return JSON.parse(localStorage.getItem("sp_users")) || [];
+  } catch {
+    return [];
+  }
+};
+
+let currentUser = sessionStorage.getItem("sp_session");
+let isSignup = false;
+
+function getData() {
+  try {
+    return JSON.parse(localStorage.getItem("sp_data_" + currentUser))
+      || {budget: 0, expenses: []};
+  } catch {
+    return {budget: 0, expenses: []};
   }
 }
 
-// Today's date as YYYY-MM-DD in local time
-function todayString() {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+let data = {budget: 0, expenses: []};
+
+function save() {
+  localStorage.setItem("sp_data_" + currentUser, JSON.stringify(data));
 }
 
-const money = (n) =>
-  CURRENCY + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+function showApp() {
+  $("authPage").classList.add("hidden");
+  $("app").classList.remove("hidden");
 
-const total = (items) => items.reduce((sum, e) => sum + e.amount, 0);
+  const user = getUsers().find(u => u.email === currentUser);
+  $("userName").textContent = user?.name || "Student";
 
-// Creates an element; textContent keeps user input safe from HTML injection
-function el(tag, text = "", className = "") {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  node.className = className;
-  return node;
+  data = getData();
+
+  $("budget").value = data.budget || "";
+  $("date").value = todayString();
+  $("month").value = todayString().slice(0,7);
+
+  render();
 }
 
-function bar(percent) {
-  const outer = el("div", "", "bar");
-  const inner = el("span");
-  inner.style.width = percent + "%";
-  outer.append(inner);
-  return outer;
+function showAuth() {
+  currentUser = null;
+  sessionStorage.removeItem("sp_session");
+  $("app").classList.add("hidden");
+  $("authPage").classList.remove("hidden");
 }
+
+// LOGIN / SIGNUP
+
+$("switchAuth").addEventListener("click", () => {
+  isSignup = !isSignup;
+
+  $("nameLabel").classList.toggle("hidden", !isSignup);
+  $("authTitle").textContent = isSignup ? "Create Account" : "Welcome Back!";
+  $("authButton").textContent = isSignup ? "Sign Up" : "Login";
+  $("switchText").textContent = isSignup
+    ? "Already have an account?"
+    : "Don't have an account?";
+  $("switchAuth").textContent = isSignup ? "Login" : "Sign Up";
+  $("authMessage").textContent = "";
+});
+
+$("authForm").addEventListener("submit", e => {
+  e.preventDefault();
+
+  const email = $("email").value.trim().toLowerCase();
+  const password = $("password").value;
+  const users = getUsers();
+
+  if (isSignup) {
+    const name = $("name").value.trim();
+
+    if (!name) {
+      $("authMessage").textContent = "Enter your name.";
+      return;
+    }
+
+    if (users.some(u => u.email === email)) {
+      $("authMessage").textContent = "Account already exists.";
+      return;
+    }
+
+    users.push({name, email, password});
+
+    localStorage.setItem("sp_users", JSON.stringify(users));
+  } else {
+    const user = users.find(
+      u => u.email === email && u.password === password
+    );
+
+    if (!user) {
+      $("authMessage").textContent = "Invalid email or password.";
+      return;
+    }
+  }
+
+  currentUser = email;
+  sessionStorage.setItem("sp_session", email);
+  $("authForm").reset();
+  showApp();
+});
+
+$("logout").addEventListener("click", showAuth);
+
+// WEEKLY REPORT
+
+function getWeekRange() {
+  const today = new Date();
+  const day = today.getDay();
+  const mondayOffset = day === 0 ? -6 : 1-day;
+
+  const start = new Date(today);
+  start.setDate(today.getDate() + mondayOffset);
+  start.setHours(0,0,0,0);
+
+  const end = new Date(start);
+  end.setDate(start.getDate()+7);
+
+  return {start,end};
+}
+
+function renderWeekly(items) {
+  const {start,end} = getWeekRange();
+
+  const weekItems = items.filter(e => {
+    const d = new Date(e.date + "T00:00:00");
+    return d >= start && d < end;
+  });
+
+  $("weeklyTotal").textContent = money(total(weekItems));
+
+  const days = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+  const amounts = days.map((_,i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate()+i);
+
+    const date = [
+      d.getFullYear(),
+      String(d.getMonth()+1).padStart(2,"0"),
+      String(d.getDate()).padStart(2,"0")
+    ].join("-");
+
+    return total(weekItems.filter(e => e.date === date));
+  });
+
+  const max = Math.max(...amounts, 1);
+
+  $("weeklyChart").replaceChildren();
+
+  days.forEach((day,i) => {
+    const column = document.createElement("div");
+    column.className = "chart-day";
+
+    const bar = document.createElement("div");
+    bar.className = "chart-bar";
+    bar.style.height = `${Math.max(2, amounts[i]/max*100)}%`;
+    bar.title = money(amounts[i]);
+
+    const label = document.createElement("small");
+    label.textContent = day;
+
+    column.append(bar,label);
+    $("weeklyChart").append(column);
+  });
+}
+
+// MONTHLY REPORT
+
+function renderMonthly(items, budget) {
+  const spent = total(items);
+
+  $("monthlyTotal").textContent = money(spent);
+
+  $("monthlyStatus").textContent = budget
+    ? `${money(spent)} spent of ${money(budget)} budget`
+    : "Your total monthly spending";
+
+  const categories = {};
+
+  items.forEach(e => {
+    categories[e.category] = (categories[e.category] || 0) + Number(e.amount);
+  });
+
+  const container = $("monthlyCategories");
+  container.replaceChildren();
+
+  Object.entries(categories)
+    .sort((a,b) => b[1]-a[1])
+    .forEach(([name,value]) => {
+      const row = document.createElement("div");
+      row.className = "category-row";
+
+      const label = document.createElement("small");
+      label.textContent = `${name} - ${money(value)}`;
+
+      const track = document.createElement("div");
+      track.className = "category-progress";
+
+      const fill = document.createElement("span");
+      fill.style.width = `${spent ? value/spent*100 : 0}%`;
+
+      track.append(fill);
+      row.append(label,track);
+      container.append(row);
+    });
+}
+
+// MAIN DASHBOARD
 
 function render() {
   const month = $("month").value;
   const today = todayString();
-  const items = data.expenses
-    .filter((e) => e.date.startsWith(month))
-    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const items = data.expenses.filter(
+    e => e.date.startsWith(month)
+  );
+
   const spent = total(items);
-  const { budget } = data;
-  const left = budget - spent;
-  const used = budget ? (spent / budget) * 100 : 0;
+  const budget = Number(data.budget) || 0;
+  const remaining = budget-spent;
+  const used = budget ? spent/budget*100 : 0;
 
-  // Summary
-  $("bigLabel").textContent = !budget ? "Spent this month" : left < 0 ? "Over budget by" : "Left to spend";
-  $("bigValue").textContent = money(budget ? Math.abs(left) : spent);
-  $("budgetBar").style.width = Math.min(used, 100) + "%";
-  $("budgetBar").className = used >= 100 ? "over" : "";
+  $("bigValue").textContent = money(spent);
+  $("today").textContent = money(
+    total(data.expenses.filter(e => e.date === today))
+  );
 
-  let status = "Save a monthly budget to see what you have left.";
-  if (budget) {
-    status = `${money(spent)} spent of ${money(budget)}.`;
-    if (used > 100) status += " You have crossed your budget.";
-    else if (used >= 80) status += " Careful, you have used over 80%.";
-  }
-  $("status").textContent = status;
-  $("today").textContent = money(total(data.expenses.filter((e) => e.date === today)));
+  $("remaining").textContent = money(remaining);
 
-  let perDay = "–";
-  if (budget && month === today.slice(0, 7)) {
-    const [y, m, d] = today.split("-").map(Number);
-    const daysLeft = new Date(y, m, 0).getDate() - d + 1;
-    perDay = money(Math.max(left, 0) / daysLeft);
-  }
-  $("perDay").textContent = perDay;
+  $("budgetBar").style.width = `${Math.min(used,100)}%`;
+  $("budgetBar").style.background =
+    used > 100 ? "#ff7777" : "#c2a0ff";
+
+  $("status").textContent = !budget
+    ? "Set a monthly budget to track your spending."
+    : used > 100
+      ? "You have crossed your monthly budget!"
+      : `${used.toFixed(1)}% of your monthly budget used.`;
 
   // Category breakdown
-  const byCategory = {};
-  items.forEach((e) => (byCategory[e.category] = (byCategory[e.category] || 0) + e.amount));
-  const rows = Object.entries(byCategory)
-    .sort((a, b) => b[1] - a[1])
-    .map(([name, sum]) => {
-      const percent = Math.round((sum / spent) * 100);
-      const li = el("li");
-      li.append(el("span", name, "info"), el("span", `${money(sum)} (${percent}%)`), bar(percent));
-      return li;
-    });
-  $("categories").replaceChildren(...(rows.length ? rows : [el("li", "Add an expense to see your spending by category.")]));
 
-  // Expense list
-  const list = items.map((e) => {
-    const li = el("li");
-    const info = el("div", "", "info");
-    info.append(el("strong", e.desc), el("small", `${e.category}, ${e.date}`));
-    const del = el("button", "Delete");
-    del.onclick = () => {
-      // First click asks, second click deletes
-      if (del.textContent === "Delete") {
-        del.textContent = "Confirm delete";
-        setTimeout(() => (del.textContent = "Delete"), 3000);
-        return;
-      }
-      data.expenses = data.expenses.filter((x) => x.id !== e.id);
+  const categories = {};
+
+  items.forEach(e => {
+    categories[e.category] =
+      (categories[e.category] || 0) + Number(e.amount);
+  });
+
+  $("categories").replaceChildren();
+
+  Object.entries(categories)
+    .sort((a,b) => b[1]-a[1])
+    .forEach(([name,value]) => {
+      const li = document.createElement("li");
+
+      const info = document.createElement("span");
+      info.className = "info";
+      info.textContent = name;
+
+      const amount = document.createElement("strong");
+      amount.textContent =
+        `${money(value)} (${spent ? (value/spent*100).toFixed(0) : 0}%)`;
+
+      li.append(info,amount);
+      $("categories").append(li);
+    });
+
+  if (!Object.keys(categories).length) {
+    const li = document.createElement("li");
+    li.textContent = "No category data available.";
+    $("categories").append(li);
+  }
+
+  // Expense history
+
+  $("list").replaceChildren();
+
+  items.sort((a,b) => b.date.localeCompare(a.date));
+
+  items.forEach(e => {
+    const li = document.createElement("li");
+
+    const info = document.createElement("div");
+    info.className = "info";
+
+    const title = document.createElement("strong");
+    title.textContent = e.desc;
+
+    const small = document.createElement("small");
+    small.textContent = `${e.category} • ${e.date}`;
+
+    info.append(title,small);
+
+    const amount = document.createElement("strong");
+    amount.textContent = money(e.amount);
+
+    const del = document.createElement("button");
+    del.className = "delete-btn";
+    del.textContent = "Delete";
+
+    del.addEventListener("click", () => {
+      if (!confirm("Delete this expense?")) return;
+
+      data.expenses = data.expenses.filter(
+        x => x.id !== e.id
+      );
+
       save();
       render();
-    };
-    li.append(info, el("span", money(e.amount)), del);
-    return li;
+    });
+
+    li.append(info,amount,del);
+    $("list").append(li);
   });
-  $("list").replaceChildren(...(list.length ? list : [el("li", "No expenses for this month yet.")]));
+
+  if (!items.length) {
+    const li = document.createElement("li");
+    li.textContent = "No expenses for this month.";
+    $("list").append(li);
+  }
+
+  renderWeekly(data.expenses);
+  renderMonthly(items,budget);
 }
 
-$("budgetForm").addEventListener("submit", (event) => {
-  event.preventDefault();
+// SAVE BUDGET
+
+$("budgetForm").addEventListener("submit", e => {
+  e.preventDefault();
+
   data.budget = Number($("budget").value);
+
   save();
   render();
 });
 
-$("expenseForm").addEventListener("submit", (event) => {
-  event.preventDefault();
+// ADD EXPENSE
+
+$("expenseForm").addEventListener("submit", e => {
+  e.preventDefault();
+
   const desc = $("desc").value.trim();
   const amount = Number($("amount").value);
-  if (!desc || amount <= 0) return;
-
   const date = $("date").value;
-  data.expenses.push({ id: Date.now(), desc, amount, date, category: $("category").value });
+
+  if (!desc || amount <= 0 || !date) return;
+
+  data.expenses.push({
+    id: crypto.randomUUID(),
+    desc,
+    amount,
+    date,
+    category: $("category").value
+  });
+
   save();
-  $("month").value = date.slice(0, 7);
-  $("desc").value = "";
-  $("amount").value = "";
-  $("desc").focus();
+
+  $("expenseForm").reset();
+  $("date").value = todayString();
+
+  $("month").value = date.slice(0,7);
+
   render();
 });
+
+// MONTH SELECTION
 
 $("month").addEventListener("change", render);
 
-// Starting values
-$("date").value = todayString();
-$("month").value = todayString().slice(0, 7);
-$("budget").value = data.budget || "";
-render();
+// REPORT TABS
+
+document.querySelectorAll(".tab").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b =>
+      b.classList.remove("active")
+    );
+
+    button.classList.add("active");
+
+    $("weeklyReport").classList.toggle(
+      "hidden", button.dataset.tab !== "weekly"
+    );
+
+    $("monthlyReport").classList.toggle(
+      "hidden", button.dataset.tab !== "monthly"
+    );
+  });
+});
+
+// INITIALIZATION
+
+if (currentUser && getUsers().some(u => u.email === currentUser)) {
+  showApp();
+} else {
+  showAuth();
+}

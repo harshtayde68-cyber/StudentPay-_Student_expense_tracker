@@ -1,46 +1,109 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Student Expense Tracker</title>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+  <title>StudentPay - Expense Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <header>
-      <h1>Student Expense Tracker</h1>
-      <label>Month <input type="month" id="month"></label>
-    </header>
 
-    <section class="summary" aria-live="polite">
-      <p id="bigLabel"></p>
-      <p id="bigValue"></p>
-      <div class="bar"><span id="budgetBar"></span></div>
-      <p id="status"></p>
-      <dl>
-        <div><dt>Spent today</dt><dd id="today"></dd></div>
-        <div><dt>Safe to spend per day</dt><dd id="perDay"></dd></div>
-      </dl>
-    </section>
+<!-- LOGIN PAGE -->
+<section id="authPage" class="auth-page">
+  <div class="auth-card">
+    <div class="logo">₹</div>
+    <h1>StudentPay</h1>
+    <p>Manage your money smartly.</p>
 
-    <form id="budgetForm" class="card row">
-      <label>Monthly budget
-        <input type="number" id="budget" min="1" step="0.01" required>
+    <h2 id="authTitle">Welcome Back!</h2>
+
+    <form id="authForm">
+      <label id="nameLabel" class="hidden">
+        Full Name
+        <input id="name" type="text" placeholder="Your name">
       </label>
-      <button>Save budget</button>
+
+      <label>
+        Email Address
+        <input id="email" type="email" placeholder="Enter email" required>
+      </label>
+
+      <label>
+        Password
+        <input id="password" type="password" placeholder="Enter password" required minlength="6">
+      </label>
+
+      <button type="submit" id="authButton">Login</button>
     </form>
 
-    <form id="expenseForm" class="card grid">
-      <h2>Add an expense</h2>
-      <label class="wide">What did you buy?
-        <input id="desc" maxlength="60" placeholder="Canteen lunch" required>
+    <p id="authMessage" role="alert"></p>
+
+    <p class="switch-auth">
+      <span id="switchText">Don't have an account?</span>
+      <button type="button" id="switchAuth">Sign Up</button>
+    </p>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<main id="app" class="hidden">
+
+  <header class="topbar">
+    <div>
+      <h1>StudentPay</h1>
+      <p>Welcome, <strong id="userName">Student</strong> 👋</p>
+    </div>
+    <button id="logout" class="logout-btn">Logout</button>
+  </header>
+
+  <section class="summary">
+    <p>Total spent this month</p>
+    <h2 id="bigValue">₹0</h2>
+    <div class="progress">
+      <span id="budgetBar"></span>
+    </div>
+    <p id="status">Set your monthly budget.</p>
+
+    <div class="summary-details">
+      <div>
+        <small>Today's spending</small>
+        <strong id="today">₹0</strong>
+      </div>
+      <div>
+        <small>Remaining budget</small>
+        <strong id="remaining">₹0</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUDGET -->
+  <section class="card">
+    <h2>Monthly Budget</h2>
+    <form id="budgetForm" class="inline-form">
+      <input type="number" id="budget" placeholder="Enter budget" min="1" step="0.01" required>
+      <button>Save</button>
+    </form>
+  </section>
+
+  <!-- ADD EXPENSE -->
+  <section class="card">
+    <h2>Add New Expense</h2>
+
+    <form id="expenseForm" class="expense-form">
+      <label>
+        Description
+        <input id="desc" placeholder="e.g. College lunch" maxlength="60" required>
       </label>
-      <label>Amount
-        <input type="number" id="amount" min="0.01" step="0.01" required>
+
+      <label>
+        Amount (₹)
+        <input id="amount" type="number" min="0.01" step="0.01" required>
       </label>
-      <label>Category
+
+      <label>
+        Category
         <select id="category">
           <option>Food</option>
           <option>Travel</option>
@@ -50,20 +113,62 @@
           <option>Other</option>
         </select>
       </label>
-      <label class="wide">Date <input type="date" id="date" required></label>
-      <button class="wide">Add expense</button>
+
+      <label>
+        Date
+        <input id="date" type="date" required>
+      </label>
+
+      <button type="submit">+ Add Expense</button>
     </form>
+  </section>
 
-    <section class="card">
-      <h2>Where your money went</h2>
-      <ul id="categories"></ul>
-    </section>
+  <!-- REPORTS -->
+  <section class="card reports">
+    <h2>Spending Reports</h2>
 
-    <section class="card">
-      <h2>Expenses this month</h2>
-      <ul id="list"></ul>
-    </section>
-  </main>
-  <script src="script.js"></script>
+    <div class="report-tabs">
+      <button type="button" class="tab active" data-tab="weekly">Weekly</button>
+      <button type="button" class="tab" data-tab="monthly">Monthly</button>
+    </div>
+
+    <div id="weeklyReport" class="report-panel">
+      <h3>This Week</h3>
+      <h2 id="weeklyTotal">₹0</h2>
+      <p>Monday - Sunday</p>
+      <div id="weeklyChart" class="chart"></div>
+    </div>
+
+    <div id="monthlyReport" class="report-panel hidden">
+      <h3>Monthly Report</h3>
+      <label>
+        Select Month
+        <input type="month" id="month">
+      </label>
+      <h2 id="monthlyTotal">₹0</h2>
+      <p id="monthlyStatus">Total monthly spending</p>
+      <div id="monthlyCategories"></div>
+    </div>
+  </section>
+
+  <!-- CATEGORY BREAKDOWN -->
+  <section class="card">
+    <h2>Where Your Money Went</h2>
+    <ul id="categories"></ul>
+  </section>
+
+  <!-- EXPENSE HISTORY -->
+  <section class="card">
+    <h2>Recent Expenses</h2>
+    <ul id="list"></ul>
+  </section>
+
+  <footer>
+    <p>StudentPay © 2026 | Manage money wisely 💜</p>
+  </footer>
+
+</main>
+
+<script src="script.js"></script>
 </body>
 </html>
