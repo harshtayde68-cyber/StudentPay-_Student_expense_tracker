@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Expense Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Student Expense Tracker</h1>
+      <label>Month <input type="month" id="month"></label>
+    </header>
+
+    <section class="summary" aria-live="polite">
+      <p id="bigLabel"></p>
+      <p id="bigValue"></p>
+      <div class="bar"><span id="budgetBar"></span></div>
+      <p id="status"></p>
+      <dl>
+        <div><dt>Spent today</dt><dd id="today"></dd></div>
+        <div><dt>Safe to spend per day</dt><dd id="perDay"></dd></div>
+      </dl>
+    </section>
+
+    <form id="budgetForm" class="card row">
+      <label>Monthly budget
+        <input type="number" id="budget" min="1" step="0.01" required>
+      </label>
+      <button>Save budget</button>
+    </form>
+
+    <form id="expenseForm" class="card grid">
+      <h2>Add an expense</h2>
+      <label class="wide">What did you buy?
+        <input id="desc" maxlength="60" placeholder="Canteen lunch" required>
+      </label>
+      <label>Amount
+        <input type="number" id="amount" min="0.01" step="0.01" required>
+      </label>
+      <label>Category
+        <select id="category">
+          <option>Food</option>
+          <option>Travel</option>
+          <option>Books and supplies</option>
+          <option>Rent and bills</option>
+          <option>Fun</option>
+          <option>Other</option>
+        </select>
+      </label>
+      <label class="wide">Date <input type="date" id="date" required></label>
+      <button class="wide">Add expense</button>
+    </form>
+
+    <section class="card">
+      <h2>Where your money went</h2>
+      <ul id="categories"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Expenses this month</h2>
+      <ul id="list"></ul>
+    </section>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
