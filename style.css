@@ -1,12 +1,12 @@
 
 :root {
-  --primary: #5f259f;
+  --primary: #6832a2;
   --dark: #160b35;
   --light: #f5f0fa;
   --card: #ffffff;
   --text: #241b32;
   --muted: #82778e;
-  --line: #eee8f4;
+  --line: #ecdff4;
   --green: #16a36a;
   --red: #e5484d;
 }
@@ -33,6 +33,8 @@ button, input, select {
 }
 
 button {
+  justify-content: center;
+  align-items: center;
   cursor: pointer;
   border: none;
   background: var(--primary);
@@ -203,7 +205,7 @@ main {
   display: block;
   height: 100%;
   width: 0;
-  background: #c2a0ff;
+  background: #f1eaff;
   transition: width .3s;
 }
 
@@ -386,7 +388,7 @@ li:last-child {
 
 .category-progress {
   height: 7px;
-  background: #eee8f4;
+  background: #ecdff4;
   border-radius: 10px;
   overflow: hidden;
   margin-top: 6px;
@@ -412,7 +414,7 @@ footer {
   font-size: 13px;
 }
 
-@media (max-width: 500px) {
+@media (max-width: 700px) {
   main {
     padding: 18px 12px;
   }
@@ -435,5 +437,218 @@ footer {
 
   .topbar h1 {
     font-size: 23px;
+  }
+}
+
+.login-page {
+  min-height: 100vh;
+  background: #ffffff;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 35px 20px;
+  font-family: Arial, sans-serif;
+}
+
+.login-content {
+  width: 100%;
+  max-width: 520px;
+}
+
+.login-content h1 {
+  font-size: 42px;
+  font-weight: 800;
+  color: #252525;
+  margin: 0 0 16px;
+}
+
+.subtitle {
+  font-size: 20px;
+  color: #555b68;
+  margin-bottom: 75px;
+  font-weight: 600;
+}
+
+.google-btn {
+  width: 100%;
+  height: 65px;
+  background: white;
+  border: 2px solid #dedede;
+  border-radius: 9px;
+  font-size: 20px;
+  color: #333;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+}
+
+.google-logo {
+  font-size: 32px;
+  font-weight: bold;
+  background: conic-gradient(
+    from -45deg,
+    #4285F4 0deg 90deg,
+    #34A853 90deg 180deg,
+    #FBBC05 180deg 250deg,
+    #EA4335 250deg 310deg,
+    #4285F4 310deg
+  );
+  color: transparent;
+  background-clip: text;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 38px 0;
+  color: #aaa;
+}
+
+.divider span {
+  height: 1px;
+  flex: 1;
+  background: #bbb;
+}
+
+.divider p {
+  font-size: 18px;
+  margin: 0;
+}
+
+.phone-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #999;
+  border-radius: 20px;
+  height: 78px;
+  padding: 0 15px;
+  gap: 8px;
+  margin-bottom: 70px;
+}
+
+.phone-box span {
+  font-size: 22px;
+  color: #111;
+  font-weight: 600;
+}
+
+.phone-box input {
+  width: 70%;
+  border: none;
+  outline: none;
+  font-size: 20px;
+  color: #111;
+  background: transparent;
+}
+
+.otp-btn {
+  width: 100%;
+  height: 85px;
+  border: none;
+  border-radius: 18px;
+  background: #101720;
+  color: white;
+  font-size: 23px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.otp-btn:hover {
+  background: #252f3d;
+}
+
+.otp-btn span {
+  margin-left: 12px;
+}
+
+.help-text {
+  margin-top: 70px;
+  font-size: 17px;
+  line-height: 1.7;
+  color: #555b68;
+}
+
+.help-text strong {
+  font-weight: 800;
+}
+
+.otp-section {
+  margin-top: 20px;
+}
+
+.otp-section input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 60px;
+  border: 1px solid #aaa;
+  border-radius: 12px;
+  padding: 15px;
+  font-size: 18px;
+  margin-bottom: 15px;
+}
+
+.google-btn {
+  width: 100%;
+  height: 65px;
+  background: #fff;
+  border: 2px solid #dedede;
+  border-radius: 9px;
+  color: #333;
+  font-size: 20px;
+  font-weight: 500;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.google-btn:hover {
+  background: #f8f8f8;
+  border-color: #aaa;
+}
+
+.google-icon {
+  font-size: 34px;
+  font-weight: bold;
+  font-family: Arial, sans-serif;
+  background: conic-gradient(
+    #4285F4 0deg 90deg,
+    #34A853 90deg 180deg,
+    #FBBC05 180deg 250deg,
+    #EA4335 250deg 310deg,
+    #4285F4 310deg
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (max-width: 480px) {
+  .login-content h1 {
+    font-size: 34px;
+  }
+
+  .subtitle {
+    font-size: 17px;
+    margin-bottom: 55px;
+  }
+
+  .google-btn {
+    font-size: 17px;
+  }
+
+  .phone-box input {
+    font-size: 17px;
   }
 }

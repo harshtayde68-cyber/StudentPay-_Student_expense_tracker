@@ -1,4 +1,13 @@
 
+
+document.getElementById("googleLogin").addEventListener("click", async () => {
+  try {
+    await signInWithPopup(auth, googleProvider);
+  } catch (error) {
+    alert(error.message);
+  }
+});
+
 const $ = id => document.getElementById(id);
 const CURRENCY = "₹";
 
