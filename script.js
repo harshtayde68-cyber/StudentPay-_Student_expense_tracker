@@ -1,12 +1,47 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
+// PASTE YOUR firebaseConfig FROM STEP 1 HERE:
+const firebaseConfig = {
+    apiKey: "AIzaSyBvOzp1pGYP1MSoVN5YvGjNVKomEYsTJP8",
+    authDomain: "studentpay-2326.firebaseapp.com",
+    projectId: "studentpay-2326",
+    storageBucket: "studentpay-2326.firebasestorage.app",
+    messagingSenderId: "796450063104",
+    appId: "1:796450063104:web:cf6d4a6bf0036bdf6b29e5"
+  };
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
 
 document.getElementById("googleLogin").addEventListener("click", async () => {
   try {
-    await signInWithPopup(auth, googleProvider);
+    const result = await signInWithPopup(auth, googleProvider);
+    const user = result.user;
+    const email = user.email.toLowerCase();
+    const name = user.displayName || "Student";
+
+    const users = getUsers();
+    if (!users.some(u => u.email === email)) {
+      users.push({ name, email, isGoogle: true });
+      localStorage.setItem("sp_users", JSON.stringify(users));
+    }
+
+    currentUser = email;
+    sessionStorage.setItem("sp_session", email);
+    showApp();
   } catch (error) {
+    console.error(error);
     alert(error.message);
   }
 });
+
 
 const $ = id => document.getElementById(id);
 const CURRENCY = "₹";
@@ -65,6 +100,7 @@ function showApp() {
 }
 
 function showAuth() {
+  signOut(auth).catch(() => {});
   currentUser = null;
   sessionStorage.removeItem("sp_session");
   $("app").classList.add("hidden");
